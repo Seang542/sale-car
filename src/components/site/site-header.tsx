@@ -3,12 +3,13 @@ import { CarFrontIcon, HeartIcon, MenuIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { UserMenu } from "@/components/site/user-menu";
 
 const nav = [
-  { href: "#inventory", label: "Buy a car" },
-  { href: "#sell", label: "Sell your car" },
-  { href: "#finance", label: "Finance" },
-  { href: "#contact", label: "Contact" },
+  { href: "/cars", label: "Buy a car" },
+  { href: "/#sell", label: "Sell your car" },
+  { href: "/#finance", label: "Finance" },
+  { href: "/#contact", label: "Contact" },
 ];
 
 export function Logo() {
@@ -44,10 +45,10 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-1">
           <ThemeToggle />
-          <Button variant="ghost" size="icon" aria-label="Saved cars">
+          <Button variant="ghost" size="icon" aria-label="Saved cars" nativeButton={false} render={<Link href="/account#saved" />}>
             <HeartIcon />
           </Button>
-          <Button className="hidden sm:inline-flex">Sign in</Button>
+          <UserMenu />
 
           <Sheet>
             <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu" />}>
@@ -65,7 +66,9 @@ export function SiteHeader() {
                     {item.label}
                   </Link>
                 ))}
-                <Button className="mt-4">Sign in</Button>
+                <Button className="mt-4" nativeButton={false} render={<Link href="/account" />}>
+                  My account
+                </Button>
               </nav>
             </SheetContent>
           </Sheet>

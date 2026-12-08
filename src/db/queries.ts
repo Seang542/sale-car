@@ -1,9 +1,24 @@
 import "server-only";
-import { and, count, desc, eq, ilike, lte, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, lte, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
-import { db, cars, type BodyType } from "@/db";
+import { brands, db, cars, type BodyType } from "@/db";
 
 export const CARS_TAG = "cars";
+export const BRANDS_TAG = "brands";
+
+/** Car columns plus the brand logo path (matched by make = brand name). */
+const carWithBrand = { ...getTableColumns(cars), brandLogo: brands.logoPath };
+export type CarWithBrand = typeof cars.$inferSelect & { brandLogo: string | null };
+
+export async function getBrands() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(BRANDS_TAG);
+  return db.select().from(brands).orderBy(asc(brands.name));
+}
+
+/** Statuses customers can see in listings. */
+const LISTED = inArray(cars.status, ["available", "reserved"]);
 
 export type CarFilters = {
   make?: string;
@@ -16,41 +31,48 @@ export type CarFilters = {
 export async function getCars(filters: CarFilters = {}) {
   "use cache";
   cacheLife("minutes");
-  cacheTag(CARS_TAG);
+  cacheTag(CARS_TAG, BRANDS_TAG);
 
-  const where: SQL[] = [eq(cars.sold, false)];
+  const where: SQL[] = [LISTED];
   if (filters.make) where.push(ilike(cars.make, filters.make));
   if (filters.body) where.push(eq(cars.body, filters.body));
   if (filters.condition) where.push(eq(cars.condition, filters.condition));
   if (filters.maxPrice) where.push(lte(cars.price, filters.maxPrice));
 
   return db
-    .select()
+    .select(carWithBrand)
     .from(cars)
+    .leftJoin(brands, eq(brands.name, cars.make))
     .where(and(...where))
-    .orderBy(desc(cars.createdAt))
+    .orderBy(desc(cars.createdAt), asc(cars.make), asc(cars.model))
     .limit(Math.min(filters.limit ?? 24, 100));
 }
 
 export async function getFeaturedCars(limit = 6) {
   "use cache";
   cacheLife("minutes");
-  cacheTag(CARS_TAG);
+  cacheTag(CARS_TAG, BRANDS_TAG);
 
   return db
-    .select()
+    .select(carWithBrand)
     .from(cars)
-    .where(and(eq(cars.featured, true), eq(cars.sold, false)))
-    .orderBy(desc(cars.createdAt))
+    .leftJoin(brands, eq(brands.name, cars.make))
+    .where(and(eq(cars.featured, true), LISTED))
+    .orderBy(desc(cars.createdAt), asc(cars.make), asc(cars.model))
     .limit(limit);
 }
 
 export async function getCarById(id: string) {
   "use cache";
   cacheLife("minutes");
-  cacheTag(CARS_TAG, `car:${id}`);
+  cacheTag(CARS_TAG, BRANDS_TAG, `car:${id}`);
 
-  const [car] = await db.select().from(cars).where(eq(cars.id, id)).limit(1);
+  const [car] = await db
+    .select(carWithBrand)
+    .from(cars)
+    .leftJoin(brands, eq(brands.name, cars.make))
+    .where(eq(cars.id, id))
+    .limit(1);
   return car ?? null;
 }
 
@@ -62,7 +84,7 @@ export async function getInventoryStats() {
   const byBody = await db
     .select({ type: cars.body, count: count() })
     .from(cars)
-    .where(eq(cars.sold, false))
+    .where(LISTED)
     .groupBy(cars.body)
     .orderBy(desc(count()));
 

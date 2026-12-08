@@ -1,7 +1,7 @@
 // Seed sample inventory: `bun run db:seed` (Bun loads .env.local automatically)
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { cars, type NewCar } from "./schema";
+import { brands, cars, type NewCar } from "./schema";
 
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
@@ -31,4 +31,9 @@ if (existing > 0) {
   await db.insert(cars).values(sample);
   console.log(`Inserted ${sample.length} cars.`);
 }
+// Brands come from the makes in inventory; upload logos later in /admin/brands
+const makes = await db.selectDistinct({ name: cars.make }).from(cars);
+const added = await db.insert(brands).values(makes).onConflictDoNothing().returning();
+console.log(`Added ${added.length} brands.`);
+
 await client.end();

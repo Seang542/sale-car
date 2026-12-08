@@ -1,10 +1,11 @@
 import { ArrowRightIcon, BadgeCheckIcon, CarFrontIcon, HandCoinsIcon, ShieldCheckIcon, WrenchIcon } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { CarCard } from "@/components/site/car-card";
 import { HeroSearch } from "@/components/site/hero-search";
 import { Logo, SiteHeader } from "@/components/site/site-header";
-import { getFeaturedCars, getInventoryStats } from "@/db/queries";
+import { getBrands, getFeaturedCars, getInventoryStats } from "@/db/queries";
 
 const perks = [
   { icon: BadgeCheckIcon, title: "Inspected & certified", text: "Every car passes a 150-point check before it reaches the lot." },
@@ -14,7 +15,7 @@ const perks = [
 ];
 
 export default async function Home() {
-  const [featured, inventory] = await Promise.all([getFeaturedCars(6), getInventoryStats()]);
+  const [featured, inventory, brandList] = await Promise.all([getFeaturedCars(6), getInventoryStats(), getBrands()]);
 
   const stats = [
     { value: String(inventory.total), label: "Cars in stock" },
@@ -43,7 +44,7 @@ export default async function Home() {
             </p>
 
             <div className="mt-10 max-w-4xl">
-              <HeroSearch />
+              <HeroSearch makes={brandList.map((b) => b.name)} />
             </div>
 
             <dl className="mt-12 flex flex-wrap gap-x-12 gap-y-6">
@@ -62,9 +63,9 @@ export default async function Home() {
           <SectionHeading eyebrow="Browse" title="Shop by body type" />
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {inventory.byBody.map((b) => (
-              <a
+              <Link
                 key={b.type}
-                href="#inventory"
+                href={`/cars?body=${b.type}`}
                 className="group flex flex-col gap-6 rounded-xl border bg-card p-5 transition-colors hover:border-primary/50 hover:bg-accent"
               >
                 <CarFrontIcon className="size-7 text-muted-foreground transition-colors group-hover:text-primary" strokeWidth={1.5} />
@@ -72,7 +73,7 @@ export default async function Home() {
                   <p className="font-heading font-bold">{b.type}</p>
                   <p className="font-mono text-xs text-muted-foreground">{b.count} cars</p>
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         </section>
@@ -81,7 +82,7 @@ export default async function Home() {
         <section id="inventory" className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
           <div className="flex items-end justify-between gap-4">
             <SectionHeading eyebrow="Inventory" title="Featured cars" />
-            <Button variant="link" className="hidden sm:inline-flex">
+            <Button variant="link" className="hidden sm:inline-flex" nativeButton={false} render={<Link href="/cars" />}>
               View all <ArrowRightIcon data-icon="inline-end" />
             </Button>
           </div>

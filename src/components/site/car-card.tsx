@@ -1,39 +1,36 @@
-import { CarFrontIcon, FuelIcon, GaugeIcon, HeartIcon, MapPinIcon, SettingsIcon } from "lucide-react";
+import Link from "next/link";
+import { FuelIcon, GaugeIcon, MapPinIcon, SettingsIcon } from "lucide-react";
+import { BrandLogo, CarVisual } from "@/components/site/car-visual";
+import { FavoriteButton } from "@/components/site/favorites";
+import { StatusBadge } from "@/components/site/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { type Car, formatKm, formatPrice } from "@/lib/cars";
 
-export function CarCard({ car }: { car: Car }) {
+export function CarCard({ car }: { car: Car & { brandLogo?: string | null } }) {
   return (
     <Card className="group gap-0 overflow-hidden py-0 transition-shadow hover:shadow-xl hover:shadow-foreground/5">
-      {/* Placeholder visual — swap for <Image> once you have photos */}
-      <div
-        className="relative grid aspect-[16/10] place-items-center overflow-hidden"
-        style={{
-          background: `radial-gradient(ellipse at 50% 120%, oklch(0.62 0.12 ${car.hue} / 0.55), transparent 70%), linear-gradient(160deg, oklch(0.94 0.02 ${car.hue}), oklch(0.82 0.05 ${car.hue}))`,
-        }}
+      <CarVisual
+        imageUrl={car.imageUrl}
+        hue={car.hue}
+        alt={`${car.year} ${car.make} ${car.model}`}
+        className="aspect-[16/10]"
+        iconClassName="size-20 transition-transform duration-500 group-hover:scale-110"
       >
-        <CarFrontIcon
-          className="size-20 text-foreground/25 transition-transform duration-500 group-hover:scale-110 dark:text-background/40"
-          strokeWidth={1.25}
-        />
         <div className="absolute inset-x-3 top-3 flex items-start justify-between">
-          <Badge variant={car.condition === "New" ? "default" : "secondary"}>{car.condition}</Badge>
-          <Button
-            variant="secondary"
-            size="icon-sm"
-            aria-label={`Save ${car.make} ${car.model}`}
-            className="rounded-full bg-background/80 text-foreground backdrop-blur hover:bg-background"
-          >
-            <HeartIcon />
-          </Button>
+          <div className="flex gap-1">
+            <Badge variant={car.condition === "New" ? "default" : "secondary"}>{car.condition}</Badge>
+            <StatusBadge status={car.status} />
+          </div>
+          <FavoriteButton carId={car.id} label={`${car.make} ${car.model}`} />
         </div>
-      </div>
+      </CarVisual>
 
       <CardContent className="space-y-4 p-5">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            <BrandLogo name={car.make} logo={car.brandLogo ?? null} />
             {car.year} · {car.make}
           </p>
           <h3 className="mt-1 text-lg font-bold leading-tight">{car.model}</h3>
@@ -53,7 +50,9 @@ export function CarCard({ car }: { car: Car }) {
             <MapPinIcon className="size-3" /> {car.location}
           </p>
         </div>
-        <Button variant="outline">View details</Button>
+        <Button variant="outline" nativeButton={false} render={<Link href={`/cars/${car.id}`} />}>
+          View details
+        </Button>
       </CardFooter>
     </Card>
   );
