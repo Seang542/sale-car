@@ -1,31 +1,17 @@
-import { count, eq } from "drizzle-orm";
-import { brands, cars, db } from "@/db";
+import { BRAND_SORTS, listBrands } from "@/db/admin-queries";
 import { requireAdmin } from "@/lib/auth";
-import { BrandRow, NewBrandForm } from "./brand-forms";
+import { parseListParams } from "@/lib/list-params";
+import { BrandsTable } from "./brands-table";
 
-export default async function AdminBrandsPage() {
+export default async function AdminBrandsPage({ searchParams }: PageProps<"/admin/brands">) {
   await requireAdmin();
-  const rows = await db
-    .select({ brand: brands, carCount: count(cars.id) })
-    .from(brands)
-    .leftJoin(cars, eq(cars.make, brands.name))
-    .groupBy(brands.id)
-    .orderBy(brands.name);
+  const params = parseListParams(await searchParams, BRAND_SORTS, { sort: "name", dir: "asc" });
+  const { data, meta } = await listBrands(params);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-black">Brands</h1>
-        <p className="text-sm text-muted-foreground">Logos are saved as files in the project&apos;s uploads/brands folder.</p>
-      </div>
-
-      <NewBrandForm />
-
-      <div className="grid gap-3">
-        {rows.map(({ brand, carCount }) => (
-          <BrandRow key={brand.id} brand={brand} carCount={carCount} />
-        ))}
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <h1 className="text-3xl font-black">Brands</h1>
+      <BrandsTable data={data} meta={meta} sort={params.sort} dir={params.dir} />
     </div>
   );
 }

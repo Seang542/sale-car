@@ -1,37 +1,25 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { CarFrontIcon, InboxIcon, LayoutDashboardIcon, TagIcon, UsersIcon } from "lucide-react";
 import { SiteHeader } from "@/components/site/site-header";
 import { requireAdmin } from "@/lib/auth";
+import { AdminNav, AdminNavLinks } from "./admin-nav";
 
-const nav = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboardIcon },
-  { href: "/admin/cars", label: "Cars", icon: CarFrontIcon },
-  { href: "/admin/brands", label: "Brands", icon: TagIcon },
-  { href: "/admin/inquiries", label: "Inquiries", icon: InboxIcon },
-  { href: "/admin/users", label: "Users", icon: UsersIcon },
-];
-
+/**
+ * Full-screen admin shell, up to 1920px wide.
+ * From md up it is exactly the viewport height below the 4rem header (+1px border): list pages stretch their
+ * DataTable to fill it (rows scroll inside, footer stays at the bottom); other pages scroll in <main>.
+ */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <>
-      <SiteHeader />
-      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-8 px-4 py-8 sm:px-6 md:grid-cols-[200px_1fr]">
+      <SiteHeader wide />
+      <div className="mx-auto grid w-full max-w-[1920px] flex-1 gap-6 px-4 py-6 sm:px-6 md:h-[calc(100svh-4rem-1px)] md:flex-none md:grid-cols-[200px_minmax(0,1fr)] md:overflow-hidden">
         <aside>
           <p className="mb-3 px-3 font-mono text-xs uppercase tracking-widest text-primary">Admin</p>
-          <nav className="flex gap-1 overflow-x-auto md:flex-col">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <item.icon className="size-4" /> {item.label}
-              </Link>
-            ))}
-          </nav>
+          <Suspense fallback={<AdminNavLinks />}>
+            <AdminNav />
+          </Suspense>
         </aside>
-        <main className="min-w-0">
+        <main className="flex min-h-0 min-w-0 flex-col md:overflow-y-auto">
           <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-muted" />}>
             <AdminGuard>{children}</AdminGuard>
           </Suspense>

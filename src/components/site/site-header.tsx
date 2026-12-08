@@ -25,10 +25,11 @@ export function Logo() {
   );
 }
 
-export function SiteHeader() {
+/** `wide` stretches the header to the admin width (1920px) instead of the storefront width (1280px). */
+export function SiteHeader({ wide = false }: { wide?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6">
+      <div className={`mx-auto flex h-16 items-center justify-between gap-6 px-4 sm:px-6 ${wide ? "max-w-[1920px]" : "max-w-7xl"}`}>
         <Logo />
 
         <nav className="hidden items-center gap-1 md:flex">

@@ -97,6 +97,11 @@ async function Account() {
                         </>
                       )}
                     </p>
+                    {inquiry.preferredAt && (
+                      <p className="text-sm">
+                        Preferred: <span className="font-mono">{inquiry.preferredAt.slice(0, 16).replace("T", " ")}</span>
+                      </p>
+                    )}
                     {inquiry.message && <p className="text-sm text-muted-foreground">{inquiry.message}</p>}
                     <p className="font-mono text-xs text-muted-foreground">
                       {inquiry.createdAt.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}

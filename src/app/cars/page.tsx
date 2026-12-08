@@ -8,6 +8,8 @@ import { HeroSearch } from "@/components/site/hero-search";
 import { SiteHeader } from "@/components/site/site-header";
 import { getBrands, getCars } from "@/db/queries";
 import { searchSchema } from "@/lib/filters";
+import { parsePagination } from "@/lib/pagination";
+import { PaginationBar } from "@/components/site/pagination-bar";
 
 export const metadata: Metadata = { title: "Browse cars — SaleCar" };
 
@@ -33,7 +35,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cars">["sea
   const filters = searchSchema.parse(
     Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])),
   );
-  const [cars, brandList] = await Promise.all([getCars({ ...filters, limit: 60 }), getBrands()]);
+  const paging = parsePagination(raw);
+  const [{ data: cars, pagination }, brandList] = await Promise.all([getCars(filters, paging), getBrands()]);
 
   return (
     <>
@@ -42,7 +45,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cars">["sea
       </div>
 
       <p className="mt-10 text-sm text-muted-foreground">
-        <span className="font-mono font-semibold text-foreground">{cars.length}</span> cars found
+        <span className="font-mono font-semibold text-foreground">{pagination.total}</span> cars found
       </p>
 
       {cars.length === 0 ? (
@@ -63,6 +66,14 @@ async function Results({ searchParams }: { searchParams: PageProps<"/cars">["sea
           ))}
         </div>
       )}
+
+      <div className="mt-10">
+        <PaginationBar
+          meta={pagination}
+          basePath="/cars"
+          query={Object.fromEntries(Object.entries(filters).map(([k, v]) => [k, v === undefined ? undefined : String(v)]))}
+        />
+      </div>
     </>
   );
 }

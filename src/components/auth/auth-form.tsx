@@ -7,7 +7,8 @@ import { Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
 
 /** Only allow same-site relative redirects to avoid open-redirects. */
@@ -67,26 +68,27 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         </CardDescription>
       </CardHeader>
       <form onSubmit={onSubmit}>
-        <CardContent className="grid gap-4">
+        <CardContent>
+          <FieldGroup className="gap-4">
           {!isSignIn && (
-            <div className="grid gap-1.5">
-              <Label htmlFor="name">Full name</Label>
+            <Field>
+              <FieldLabel htmlFor="name">Full name</FieldLabel>
               <Input id="name" name="name" autoComplete="name" required minLength={2} className="h-10" placeholder="e.g. Somchai Phommavong" />
-            </div>
+            </Field>
           )}
           {isSignIn ? (
-            <div className="grid gap-1.5">
-              <Label htmlFor="login">Email or username</Label>
+            <Field>
+              <FieldLabel htmlFor="login">Email or username</FieldLabel>
               <Input id="login" name="login" autoComplete="username" required className="h-10" placeholder="you@example.com or username" />
-            </div>
+            </Field>
           ) : (
             <>
-              <div className="grid gap-1.5">
-                <Label htmlFor="email">Email</Label>
+              <Field>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
                 <Input id="email" name="email" type="email" autoComplete="email" required className="h-10" placeholder="you@example.com" />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="username">Username (optional)</Label>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="username">Username</FieldLabel>
                 <Input
                   id="username"
                   name="username"
@@ -98,11 +100,12 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
                   className="h-10"
                   placeholder="e.g. somchai"
                 />
-              </div>
+                <FieldDescription>Optional. Lets you sign in without your email.</FieldDescription>
+              </Field>
             </>
           )}
-          <div className="grid gap-1.5">
-            <Label htmlFor="password">Password</Label>
+          <Field>
+            <FieldLabel htmlFor="password">Password</FieldLabel>
             <Input
               id="password"
               name="password"
@@ -113,12 +116,13 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               className="h-10"
               placeholder={isSignIn ? "Your password" : "At least 8 characters"}
             />
-          </div>
+          </Field>
           {error && (
-            <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {error}
-            </p>
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
+          </FieldGroup>
         </CardContent>
         <CardFooter className="mt-6 flex flex-col gap-3">
           <Button type="submit" size="lg" className="h-10 w-full" disabled={pending}>

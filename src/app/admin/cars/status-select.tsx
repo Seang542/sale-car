@@ -1,35 +1,48 @@
 "use client";
 
-import { useRef } from "react";
+import { useState, useTransition } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CarStatus } from "@/db/schema";
 import { setCarStatus } from "../actions";
 
-const OPTIONS: { value: CarStatus; label: string }[] = [
+export const STATUS_ITEMS: { value: CarStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
   { value: "available", label: "Available" },
   { value: "reserved", label: "Reserved" },
   { value: "sold", label: "Sold" },
 ];
 
-/** Changing the dropdown saves immediately. */
+/** shadcn Select that saves the car's status as soon as it changes. */
 export function StatusSelect({ carId, status }: { carId: string; status: CarStatus }) {
-  const formRef = useRef<HTMLFormElement>(null);
+  const [value, setValue] = useState<CarStatus>(status);
+  const [pending, startTransition] = useTransition();
+
   return (
-    <form ref={formRef} action={setCarStatus}>
-      <input type="hidden" name="id" value={carId} />
-      <select
-        name="status"
-        defaultValue={status}
-        aria-label="Change status"
-        onChange={() => formRef.current?.requestSubmit()}
-        className="h-7 rounded-md border border-input bg-transparent px-1.5 text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-      >
-        {OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
+    <Select
+      items={STATUS_ITEMS}
+      value={value}
+      disabled={pending}
+      onValueChange={(next) => {
+        if (!next || next === value) return;
+        setValue(next as CarStatus);
+        startTransition(async () => {
+          const fd = new FormData();
+          fd.set("id", carId);
+          fd.set("status", next as string);
+          await setCarStatus(fd);
+        });
+      }}
+    >
+      <SelectTrigger size="sm" className="w-28" aria-label="Change status">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {STATUS_ITEMS.map((s) => (
+          <SelectItem key={s.value} value={s.value}>
+            {s.label}
+          </SelectItem>
         ))}
-      </select>
-    </form>
+      </SelectContent>
+    </Select>
   );
 }

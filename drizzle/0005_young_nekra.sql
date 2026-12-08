@@ -1,0 +1,1 @@
+ALTER TABLE "inquiries" ADD COLUMN "preferred_at" timestamp;

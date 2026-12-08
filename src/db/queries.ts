@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, lte, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { brands, db, cars, type BodyType } from "@/db";
+import { offsetOf, pageMeta, type PageParams, type Paginated } from "@/lib/pagination";
 
 export const CARS_TAG = "cars";
 export const BRANDS_TAG = "brands";
@@ -25,10 +26,12 @@ export type CarFilters = {
   body?: BodyType;
   condition?: "New" | "Used";
   maxPrice?: number;
-  limit?: number;
 };
 
-export async function getCars(filters: CarFilters = {}) {
+export async function getCars(
+  filters: CarFilters = {},
+  paging: PageParams = { page: 1, pageSize: 20 },
+): Promise<Paginated<CarWithBrand>> {
   "use cache";
   cacheLife("minutes");
   cacheTag(CARS_TAG, BRANDS_TAG);
@@ -39,13 +42,18 @@ export async function getCars(filters: CarFilters = {}) {
   if (filters.condition) where.push(eq(cars.condition, filters.condition));
   if (filters.maxPrice) where.push(lte(cars.price, filters.maxPrice));
 
-  return db
-    .select(carWithBrand)
-    .from(cars)
-    .leftJoin(brands, eq(brands.name, cars.make))
-    .where(and(...where))
-    .orderBy(desc(cars.createdAt), asc(cars.make), asc(cars.model))
-    .limit(Math.min(filters.limit ?? 24, 100));
+  const [data, [{ total }]] = await Promise.all([
+    db
+      .select(carWithBrand)
+      .from(cars)
+      .leftJoin(brands, eq(brands.name, cars.make))
+      .where(and(...where))
+      .orderBy(desc(cars.createdAt), asc(cars.make), asc(cars.model))
+      .limit(paging.pageSize)
+      .offset(offsetOf(paging)),
+    db.select({ total: count() }).from(cars).where(and(...where)),
+  ]);
+  return { data, pagination: pageMeta(paging, total) };
 }
 
 export async function getFeaturedCars(limit = 6) {

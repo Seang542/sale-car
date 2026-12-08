@@ -3,6 +3,7 @@ import { Archivo, Geist, Geist_Mono } from "next/font/google";
 import { FavoritesProvider } from "@/components/site/favorites";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,7 +36,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <FavoritesProvider>{children}</FavoritesProvider>
+          <TooltipProvider>
+            <FavoritesProvider>{children}</FavoritesProvider>
+          </TooltipProvider>
           <Toaster />
         </ThemeProvider>
       </body>

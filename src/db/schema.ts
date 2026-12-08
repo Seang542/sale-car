@@ -71,6 +71,8 @@ export const inquiries = pgTable("inquiries", {
   phone: text("phone").notNull(),
   email: text("email"),
   message: text("message"),
+  /** Test-drive date & time the customer asked for, as local showroom time (Asia/Vientiane), "YYYY-MM-DD HH:mm:ss" */
+  preferredAt: timestamp("preferred_at", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

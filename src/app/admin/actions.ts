@@ -5,7 +5,7 @@ import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { bodyTypeEnum, brands, carStatusEnum, cars, conditionEnum, db, fuelEnum, inquiries, inquiryStatusEnum, transmissionEnum } from "@/db";
+import { bodyTypeEnum, brands, carStatusEnum, cars, conditionEnum, db, fuelEnum, inquiries, inquiryStatusEnum, transmissionEnum, user } from "@/db";
 import { BRANDS_TAG, CARS_TAG } from "@/db/queries";
 import { removeUpload, UPLOAD_PATH_RE } from "@/lib/uploads";
 import { auth, requireAdmin } from "@/lib/auth";
@@ -138,6 +138,57 @@ export async function setInquiryStatus(formData: FormData) {
 }
 
 // ---------- Users ----------
+
+const newUserSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter a name").max(100),
+    username: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+      z
+        .string()
+        .trim()
+        .toLowerCase()
+        .regex(/^[a-z0-9_.]{3,30}$/, "3–30 letters, numbers, _ or .")
+        .optional(),
+    ),
+    email: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), z.email("Invalid email").optional()),
+    password: z.string().min(8, "At least 8 characters").max(128),
+    role: z.enum(["admin", "user"]),
+  })
+  .refine((v) => v.username || v.email, { message: "Give a username or an email", path: ["username"] });
+
+export type NewUserState = { ok: boolean; message?: string; errors?: Partial<Record<"name" | "username" | "email" | "password" | "role", string[]>> };
+
+export async function createUserAction(_prev: NewUserState, formData: FormData): Promise<NewUserState> {
+  await requireAdmin();
+  const parsed = newUserSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, message: "Please fix the highlighted fields.", errors: z.flattenError(parsed.error).fieldErrors };
+  const { name, username, email, password, role } = parsed.data;
+
+  // Better Auth needs an email on every user; username-only accounts get a local placeholder (same as admin:create).
+  const finalEmail = (email ?? `${username}@salecar.local`).toLowerCase();
+
+  if (username) {
+    const [taken] = await db.select({ id: user.id }).from(user).where(eq(user.username, username)).limit(1);
+    if (taken) return { ok: false, errors: { username: ["This username is taken"] } };
+  }
+  const [emailTaken] = await db.select({ id: user.id }).from(user).where(eq(user.email, finalEmail)).limit(1);
+  if (emailTaken) return { ok: false, errors: email ? { email: ["This email is already registered"] } : { username: ["This username is taken"] } };
+
+  await auth.api.createUser({
+    headers: await headers(),
+    body: {
+      name,
+      email: finalEmail,
+      password,
+      role,
+      data: username ? { username, displayUsername: username } : {},
+    },
+  });
+  updateTag("users");
+  return { ok: true, message: `${name} was created as ${role}.` };
+}
+
 
 export async function setUserRole(formData: FormData) {
   const session = await requireAdmin();

@@ -75,7 +75,7 @@ function Field({
     <div className="grid gap-1.5">
       <Label className="text-xs text-muted-foreground">{label}</Label>
       <Select items={items} value={value} onValueChange={(v) => onChange(v as string | null)}>
-        <SelectTrigger className="h-10 w-full" aria-label={label}>
+        <SelectTrigger className="w-full data-[size=default]:h-10" aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
